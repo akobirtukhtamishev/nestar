@@ -1,6 +1,6 @@
 /tmp
 /out-tsc
-/src
+src
 .idea
 /node_modules
 npm-debug.log*
