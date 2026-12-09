@@ -5,71 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="c48f681d-6466-4bf4-a762-cd5d47a77526" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/AGENTS.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/auth/auth.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/board-article/board-article.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/comment/comment.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/follow/follow.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/like/like.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/member/member.resolver.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/member/member.service.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/components/view/view.module.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/dto/member/member.input.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/dto/member/member.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/board-article.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/comment.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/like.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/member.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/notice.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/notification.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/property.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/view.enum.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/BoardArticle.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Comment.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Follow.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Like.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Member.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Notice.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Notification.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/Property.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/src/schemas/View.model.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-api/test/jest-e2e.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.controller.spec.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/nestar-batch/test/jest-e2e.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/jest.config.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/nestar.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/app.controller.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/app.controller.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/app.module.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/app.module.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/app.resolver.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/app.resolver.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/app.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/app.service.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/database/database.module.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/database/database.module.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/common.enum.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/libs/enums/common.enum.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/test/app.e2e-spec.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/test/app.e2e-spec.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-api/tsconfig.app.json" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-api/tsconfig.app.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-batch/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-batch/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.controller.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.controller.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.module.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.module.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-batch/src/nestar-batch.service.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/nestar-batch/test/app.e2e-spec.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/nestar-batch/test/app.e2e-spec.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/nest-cli.json" beforeDir="false" afterPath="$PROJECT_DIR$/nest-cli.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app.controller.spec.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app.controller.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app.module.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app.service.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/test/app.e2e-spec.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/tsconfig.json" beforeDir="false" afterPath="$PROJECT_DIR$/tsconfig.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tsconfig.spec.json" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/vitest.config.e2e.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/vitest.config.ts" beforeDir="false" />
+      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -202,7 +138,7 @@
     "nodejs_package_manager_path": "npm",
     "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
     "settings.editor.selected.configurable": "com.intellij.mcpserver.settings",
-    "ts.external.directory.path": "/nix/store/d5021gx87bzksag083rpzz34606f9avy-intellij-idea-2026.3.0.1/intellij-idea/plugins/javascript-plugin/jsLanguageServicesImpl/external"
+    "ts.external.directory.path": "/home/ethan/IdeaProjects/nestar/node_modules/typescript/lib"
   }
 }]]></component>
   <component name="RecentsManager">
