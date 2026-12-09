@@ -11,14 +11,14 @@
 		"experimentalDecorators": true,
 		"allowSyntheticDefaultImports": true,
 		"target": "ES2023",
+		"types": ["node", "jest"],
 		"sourceMap": true,
 		"outDir": "./dist",
 		"rootDir": ".",
 		"incremental": true,
 		"skipLibCheck": true,
 		"strict": true,
-		"strictPropertyInitialization": false,
-		"types": ["jest", "node"]
+		"strictPropertyInitialization": false
 	},
 	"files": [],
 	"references": [
@@ -27,6 +27,9 @@
 		},
 		{
 			"path": "./apps/nestar-batch/tsconfig.app.json"
+		},
+		{
+			"path": "./tsconfig.spec.json"
 		}
 	]
 }

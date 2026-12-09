@@ -16,10 +16,10 @@ export class DatabaseModule {
 	constructor(@InjectConnection() private readonly connection: Connection) {
 		if (connection.readyState === 1) {
 			console.log(
-				`MongoDB is connected into ${process.env.NODE_ENV === 'production' ? 'PRODUCTION' : 'DEVELOPMENT'} database`,
+				`MongoDB is connected into ${process.env.NODE_ENV === 'production' ? 'production' : 'development'} db`,
 			);
 		} else {
-			console.log('DATABASE is not connected!');
+			console.log('DB is not connected!');
 		}
 	}
 }
