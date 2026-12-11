@@ -7,15 +7,27 @@ import { ApolloDriver } from '@nestjs/apollo';
 import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
+import { T } from './libs/types/common';
 
 @Module({
 	imports: [
-		ConfigModule.forRoot(),
+		ConfigModule.forRoot(), // .env ni olib keladi
 		GraphQLModule.forRoot({
 			driver: ApolloDriver,
 			playground: true,
 			uploads: false,
 			autoSchemaFile: true,
+			formatError: (error: T) => {
+				const grapghQLFormattedError = {
+					message:
+						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
+					extensions: {
+						code: error?.extensions?.code, // extensions ichiga joylashtirmasa postmanda code ni qaytarmadi faqat messageni qaytardi
+					},
+				};
+				console.log('GRAPHQL GLOBAL ERR:', grapghQLFormattedError);
+				return grapghQLFormattedError;
+			},
 		}),
 		ComponentsModule,
 		DatabaseModule,
