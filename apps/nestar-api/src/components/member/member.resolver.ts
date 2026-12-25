@@ -72,7 +72,7 @@ export class MemberResolver {
 	}
 
 	/* ******************************************************** */
-	@UseGuards(WithoutGuard) // withOutGuard => aut bollmagan userni ham keyinga otkazadia id ni null ga tenglab
+	@UseGuards(WithoutGuard) // withOutGuard => aut bollmagan userni ham keyinga otkazadi id ni null ga tenglab
 	@Query(() => Member)
 	public async getMember(
 		@Args('memberId') input: string,
@@ -94,6 +94,19 @@ export class MemberResolver {
 	): Promise<Members> {
 		console.log('Query: getAgents');
 		return this.memberService.getAgents(memberId, input);
+	}
+
+	/* ******************************************************** */
+
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async likeTargetMember(
+		@Args('memberId') input: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: likeTargetMember');
+		const likeRefId = shapeIntoMongoObjectId(input);
+		return await this.memberService.likeTargetMember(memberId, likeRefId);
 	}
 
 	/* ******************************************************** */
