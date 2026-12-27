@@ -1,32 +1,32 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver } from '@nestjs/apollo';
-import { AppResolver } from './app.resolver.js';
+import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
-import { T } from './libs/types/common.js';
+import { T } from './libs/types/common';
 
 @Module({
 	imports: [
-		ConfigModule.forRoot(),
+		ConfigModule.forRoot(), // .env ni olib keladi
 		GraphQLModule.forRoot({
 			driver: ApolloDriver,
 			playground: true,
 			uploads: false,
 			autoSchemaFile: true,
 			formatError: (error: T) => {
-				const graphQLFormattedError = {
-					extensions: {
-						code: error?.extensions?.code,
-					},
+				const grapghQLFormattedError = {
 					message:
 						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
+					extensions: {
+						code: error?.extensions?.code, // extensions ichiga joylashtirmasa postmanda code ni qaytarmadi faqat messageni qaytardi
+					},
 				};
-				console.log('GRAPHQL GLOBAL ERR:', graphQLFormattedError);
-				return graphQLFormattedError;
+				console.log('GRAPHQL GLOBAL ERR:', grapghQLFormattedError);
+				return grapghQLFormattedError;
 			},
 		}),
 		ComponentsModule,

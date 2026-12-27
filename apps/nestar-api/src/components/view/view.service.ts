@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { View } from '../../libs/dto/view/view';
+import { InjectModel, ModelDefinition } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
-import { InjectModel } from '@nestjs/mongoose';
+import { View } from '../../libs/dto/view/view';
 import { ViewInput } from '../../libs/dto/view/view.input';
 import { T } from '../../libs/types/common';
 import { OrdinaryInquiry } from '../../libs/dto/property/property.input';
@@ -20,14 +20,13 @@ export class ViewService {
 			return await this.viewModel.create(input);
 		} else return null;
 	}
-	/** ********************************************************* */
 
-	private async checkViewExistence(input: ViewInput): Promise<View | null> {
+	private async checkViewExistence(input: ViewInput): Promise<View> {
 		const { memberId, viewRefId } = input;
 		const search: T = { memberId: memberId, viewRefId: viewRefId };
+
 		return await this.viewModel.findOne(search).exec();
 	}
-	/** ********************************************************* */
 
 	public async getVisitedProperties(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		const { page, limit } = input;
@@ -61,7 +60,7 @@ export class ViewService {
 			.exec();
 
 		const result: Properties = { list: [], metaCounter: data[0].metaCounter };
-		result.list = data[0].list.map((ele) => ele.visitedProperty);
+		result.list = data[0].list.map((ele: T) => ele.visitedProperty);
 
 		return result;
 	}

@@ -1,53 +1,47 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
+import { Properties, Property } from '../../libs/dto/property/property';
 import {
 	AgentPropertiesInquiry,
-	PropertyInput,
-	PropertiesInquiry,
 	AllPropertiesInquiry,
 	OrdinaryInquiry,
+	PropertiesInquiry,
+	PropertyInput,
 } from '../../libs/dto/property/property.input';
-import { Properties, Property } from '../../libs/dto/property/property';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberService } from '../member/member.service';
-import { StatisticModifier, T } from '../../libs/types/common';
 import { PropertyStatus } from '../../libs/enums/property.enum';
+import { StatisticModifier, T } from '../../libs/types/common';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { ViewService } from '../view/view.service';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
-import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import moment from 'moment';
-import { LikeService } from '../like/like.service';
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
+import { LikeService } from '../like/like.service';
 
 @Injectable()
 export class PropertyService {
 	constructor(
 		@InjectModel('Property') private readonly propertyModel: Model<Property>,
-		private memberService: MemberService,
-		private viewService: ViewService,
+		private readonly memberService: MemberService,
+		private readonly viewService: ViewService,
 		private likeService: LikeService,
 	) {}
 
 	public async createProperty(input: PropertyInput): Promise<Property> {
 		try {
 			const result = await this.propertyModel.create(input);
-			// increase memberProperties
-			await this.memberService.memberStatsEditor({
-				_id: result.memberId,
-				targetKey: 'memberProperties',
-				modifier: 1,
-			});
+
+			await this.memberService.memberStatsEditor({ _id: result.memberId, targetKey: 'memberProperties', modifier: 1 });
 			return result;
-		} catch (err) {
-			console.log('Error, Service model:', err.message);
+		} catch (err: any) {
+			console.log('Error, Service.model:', err.message);
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 	}
-
-	/** ****************************************************** **/
 
 	public async getProperty(memberId: ObjectId, propertyId: ObjectId): Promise<Property> {
 		const search: T = {
@@ -59,60 +53,62 @@ export class PropertyService {
 		if (!targetProperty) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		if (memberId) {
-			const viewInput = {
-				memberId: memberId,
-				viewRefId: propertyId,
-				viewGroup: ViewGroup.PROPERTY,
-			};
+			const viewInput = { memberId: memberId, viewRefId: propertyId, viewGroup: ViewGroup.PROPERTY };
 			const newView = await this.viewService.recordView(viewInput);
 			if (newView) {
-				await this.propertyStatsEditor({
-					_id: propertyId,
-					targetKey: 'propertyViews',
-					modifier: 1,
-				});
+				await this.propertyStatsEditor({ _id: propertyId, targetKey: 'propertyViews', modifier: 1 });
 				targetProperty.propertyViews++;
 			}
-			// meLiked
+
+			//meLiked
+			
 			const likeInput = { memberId: memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
 			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
-		targetProperty.memberData = await this.memberService.getMember(null, targetProperty.memberId);
-		return targetProperty; // getMember(null, ...) null ni ma'nosi bu yerda propertryni viewni oshirish kerak
-	} // agar null emas memberId bersak sha propertyni korgan payti propertni viewi ham uni hosil qilgan memberni viewi ham oshib ketadi
 
-	/** ****************************************************** **/
+		targetProperty.memberData = await this.memberService.getMember(null, targetProperty.memberId);
+		return targetProperty;
+	}
 
 	public async updateProperty(memberId: ObjectId, input: PropertyUpdate): Promise<Property> {
-		let { propertyStatus, soldAt, deletedAt } = input;
+		let { propertyStatus, soldAt, deletedAt } = input; // distruction
 		const search: T = {
 			_id: input._id,
 			memberId: memberId,
 			propertyStatus: PropertyStatus.ACTIVE,
 		};
-		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
-		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
 
-		const result = await this.propertyModel.findOneAndUpdate(search, input, { new: true }).exec();
+		if (propertyStatus === PropertyStatus.SOLD)
+			input.soldAt = moment().toDate(); // sotilgan vaqti
+		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate(); // o'chrilgan vaqti
+
+		const result = await this.propertyModel
+			.findOneAndUpdate(search, input, {
+				new: true,
+			})
+			.exec();
 
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
-		if (soldAt || deletedAt) {
+
+		// Agar Status uzgarsa sotilsa yoki uchirilsa propertyni 1 taga kamaytirib quyyabmiz!
+		if (input.soldAt || input.deletedAt) {
 			await this.memberService.memberStatsEditor({
 				_id: memberId,
 				targetKey: 'memberProperties',
 				modifier: -1,
 			});
 		}
+
 		return result;
 	}
-
-	/** ****************************************************** **/
 
 	public async getProperties(memberId: ObjectId, input: PropertiesInquiry): Promise<Properties> {
 		const match: T = { propertyStatus: PropertyStatus.ACTIVE };
 		const sort: T = {
 			[input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC,
 		};
+
+		// shapeMatch ichida o'zagrishlarni amalga oshirsak buyerda ma'lumotlar qabul qilinadi!
 		this.shapeMatchQuery(match, input);
 		console.log('match:', match);
 
@@ -125,10 +121,10 @@ export class PropertyService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
-							//meLiked
+							// meLiked
 							lookupAuthMemberLiked(memberId),
 							lookupMember,
-							{ $unwind: '$memberData' },
+							{ $unwind: '$memberData' }, // [memberData] => memberData
 						],
 						metaCounter: [{ $count: 'total' }],
 					},
@@ -137,13 +133,13 @@ export class PropertyService {
 			.exec();
 
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
 		return result[0];
 	}
 
-	/** ****************************************************** **/
-
 	private shapeMatchQuery(match: T, input: PropertiesInquiry): void {
 		const {
+			// input ichidagi qiymatlarni distruction qilyapmiz!
 			memberId,
 			locationList,
 			roomsList,
@@ -155,20 +151,23 @@ export class PropertyService {
 			options,
 			text,
 		} = input.search;
+
 		if (memberId) match.memberId = shapeIntoMongoObjectId(memberId);
+		// bu ma'lumotlar arrray kurinishida buladi!
 		if (locationList) match.propertyLocation = { $in: locationList };
 		if (roomsList) match.propertyRooms = { $in: roomsList };
 		if (bedsList) match.propertyBeds = { $in: bedsList };
 		if (typeList) match.propertyType = { $in: typeList };
+
+		// startingdan katta yoki teng endprice dan esa kichik yoki teng digan ma'noda keladi!
 		if (pricesRange) match.propertyPrice = { $gte: pricesRange.start, $lte: pricesRange.end };
 		if (periodsRange) match.createdAt = { $gte: periodsRange.start, $lte: periodsRange.end };
-		if (squaresRange)
-			match.propertySquare = {
-				$gte: squaresRange.start,
-				$lte: squaresRange.end,
-			};
+		if (squaresRange) match.propertySquare = { $gte: squaresRange.start, $lte: squaresRange.end };
 
+		// Regular expression orqali searching qilyapmiz va regex dan foydalanyapmiz!
 		if (text) match.propertyTitle = { $regex: new RegExp(text, 'i') };
+
+		// renting yoki barter bulganida biz $or ni ishlatamiz!
 		if (options) {
 			match['$or'] = options.map((ele) => {
 				return { [ele]: true };
@@ -176,25 +175,22 @@ export class PropertyService {
 		}
 	}
 
-	/** ****************************************************** **/
-
 	public async getFavorites(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		return await this.likeService.getFavoriteProperties(memberId, input);
 	}
-	/** ****************************************************** **/
 
 	public async getVisited(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		return await this.viewService.getVisitedProperties(memberId, input);
 	}
 
-	/** ****************************************************** **/
-
 	public async getAgentProperties(memberId: ObjectId, input: AgentPropertiesInquiry): Promise<Properties> {
 		const { propertyStatus } = input.search;
+
 		if (propertyStatus === PropertyStatus.DELETE) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
+
 		const match: T = {
 			memberId: memberId,
-			propertyStatus: propertyStatus ?? { $ne: PropertyStatus.DELETE }, // DELETE dan tashqari hamma statuslarni ol deyildi
+			propertyStatus: propertyStatus ?? { $ne: PropertyStatus.DELETE },
 		};
 
 		const sort: T = {
@@ -218,12 +214,11 @@ export class PropertyService {
 				},
 			])
 			.exec();
+
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
 	}
-
-	/** ****************************************************** **/
 
 	public async likeTargetProperty(memberId: ObjectId, likeRefId: ObjectId): Promise<Property> {
 		const target: Property = await this.propertyModel
@@ -247,16 +242,22 @@ export class PropertyService {
 
 		return result;
 	}
-	/** ****************************************************** **/
 
-	/** ADMIN API **/
+	/** ADMIN **/
 
+	// DEFINE
 	public async getAllPropertiesByAdmin(input: AllPropertiesInquiry): Promise<Properties> {
-		const { propertyStatus, propertyLocationList } = input.search;
-		const match: T = {};
-		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+		const { propertyStatus, propertyLocationList } = input.search; // distruction
 
+		const match: T = {};
+		const sort: T = {
+			[input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC,
+			// Kitirilmagan ma'lumotlar bulsa default qiymatlarini kursatadi!
+		};
+
+		// matchni ichidagi propertyStatus qaysi statusdkelganligini olad!
 		if (propertyStatus) match.propertyStatus = propertyStatus;
+		// Kurstailgan array ichidagi locationni  oladi!
 		if (propertyLocationList) match.propertyLocation = { $in: propertyLocationList };
 
 		const result = await this.propertyModel
@@ -267,23 +268,24 @@ export class PropertyService {
 					$facet: {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
-							{ $limit: input.limit },
-							lookupMember,
-							{ $unwind: '$memberData' },
+							{ $limit: input.limit }, // [property1], [property2]
+							lookupMember, // [memberData]
+							{ $unwind: '$memberData' }, // arrayni tushirib qoldirib uni ichidagi memberData qiymatiga tenglab beradi!
 						],
 						metaCounter: [{ $count: 'total' }],
 					},
 				},
 			])
 			.exec();
+
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
 		return result[0];
 	}
 
-	/** ****************************************************** **/
-
 	public async updatePropertyByAdmin(input: PropertyUpdate): Promise<Property> {
-		let { propertyStatus, soldAt, deletedAt } = input;
+		const { propertyStatus } = input;
+
 		const search: T = {
 			_id: input._id,
 			propertyStatus: PropertyStatus.ACTIVE,
@@ -292,7 +294,12 @@ export class PropertyService {
 		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
 		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
 
-		const result = await this.propertyModel.findOneAndUpdate(search, input, { new: true }).exec();
+		const result = await this.propertyModel
+			.findOneAndUpdate(search, input, {
+				new: true,
+			})
+			.exec();
+
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		if (input.soldAt || input.deletedAt) {
@@ -302,12 +309,12 @@ export class PropertyService {
 				modifier: -1,
 			});
 		}
+
 		return result;
 	}
 
-	/** ****************************************************** **/
-
 	public async removePropertyByAdmin(propertyId: ObjectId): Promise<Property> {
+		// Faqat DELETE statusdagi propertyni databasedan ochira oladi admin!
 		const search: T = { _id: propertyId, propertyStatus: PropertyStatus.DELETE };
 		const result = await this.propertyModel.findOneAndDelete(search).exec();
 		if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
@@ -315,12 +322,8 @@ export class PropertyService {
 		return result;
 	}
 
-	/** ****************************************************** **/
-
 	public async propertyStatsEditor(input: StatisticModifier): Promise<Property> {
 		const { _id, targetKey, modifier } = input;
-		return await this.propertyModel
-			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
-			.exec();
+		return await this.propertyModel.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true }).exec();
 	}
 }

@@ -53,7 +53,7 @@ export class FollowService {
 				followerId: followerId,
 			});
 		} catch (err) {
-			console.log('Error, Service.model:', err.message);
+			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 	}
@@ -102,8 +102,8 @@ export class FollowService {
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
 							// meLiked
-							lookupAuthMemberLiked(memberId, '$followingId'),
 							// meFollowed
+							lookupAuthMemberLiked(memberId, '$followingId'),
 							lookupAuthMemberFollowed({
 								followerId: memberId,
 								followingId: '$followingId',
@@ -140,8 +140,8 @@ export class FollowService {
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
 							// meLiked
-							lookupAuthMemberLiked(memberId, '$followerId'),
 							// meFollowed
+							lookupAuthMemberLiked(memberId, '$followerId'),
 							lookupAuthMemberFollowed({
 								followerId: memberId,
 								followingId: '$followerId',

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { BoardArticle, BoardArticles } from '../../libs/dto/board-article/board-article';
-import { Model, ObjectId } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
+import { Model, ObjectId } from 'mongoose';
+import { BoardArticle, BoardArticles } from '../../libs/dto/board-article/board-article';
 import { MemberService } from '../member/member.service';
 import { ViewService } from '../view/view.service';
 import {
@@ -10,21 +10,21 @@ import {
 	BoardArticlesInquiry,
 } from '../../libs/dto/board-article/board-article.input';
 import { Direction, Message } from '../../libs/enums/common.enum';
-import { StatisticModifier, T } from '../../libs/types/common';
 import { BoardArticleStatus } from '../../libs/enums/board-article.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
+import { StatisticModifier, T } from '../../libs/types/common';
 import { BoardArticleUpdate } from '../../libs/dto/board-article/board-article.update';
 import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
+import { LikeService } from '../like/like.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
-import { LikeService } from '../like/like.service';
 
 @Injectable()
 export class BoardArticleService {
 	constructor(
 		@InjectModel('BoardArticle') private readonly boardArticleModel: Model<BoardArticle>,
-		private memberService: MemberService,
-		private viewService: ViewService,
+		private readonly memberService: MemberService,
+		private readonly viewService: ViewService,
 		private likeService: LikeService,
 	) {}
 
@@ -40,12 +40,10 @@ export class BoardArticleService {
 
 			return result;
 		} catch (err) {
-			console.log('Error, Service. model:', err.message);
+			console.log('Error, Service.model:', err instanceof Error ? err.message : err);
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 	}
-
-	/** **************************************************************** **/
 
 	public async getBoardArticle(memberId: ObjectId, articleId: ObjectId): Promise<BoardArticle> {
 		const search: T = {
@@ -60,36 +58,36 @@ export class BoardArticleService {
 			const viewInput = { memberId: memberId, viewRefId: articleId, viewGroup: ViewGroup.ARTICLE };
 			const newView = await this.viewService.recordView(viewInput);
 			if (newView) {
-				await this.boardArticleStatsEditor({
-					_id: articleId,
-					targetKey: 'articleViews',
-					modifier: 1,
-				});
+				await this.boardArticleStatsEditor({ _id: articleId, targetKey: 'articleViews', modifier: 1 });
 				targetBoardArticle.articleViews++;
 			}
-			//  meLiked
+
+			// meLiked
 			const likeInput = { memberId: memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE };
 			targetBoardArticle.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
+
 		targetBoardArticle.memberData = await this.memberService.getMember(null, targetBoardArticle.memberId);
 		return targetBoardArticle;
 	}
 
-	/** **************************************************************** **/
-
 	public async updateBoardArticle(memberId: ObjectId, input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { _id, articleStatus } = input;
+
 		const result = await this.boardArticleModel
 			.findOneAndUpdate(
 				{
 					_id: _id,
 					memberId: memberId,
 					articleStatus: BoardArticleStatus.ACTIVE,
-				}, // shu yerda article statusini qoyilmasa databaseda qanday ozgarish bolsa memberArticle ni kamaytirib yuboradi
-				input, // shuning uchun update bolishidan oldin va updatedan kkeyin holati Delete boslsa keyin memberArticlni kamaytiradigan qilib yozish kerak
-				{ new: true },
+				},
+				input,
+				{
+					new: true,
+				},
 			)
 			.exec();
+
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		if (articleStatus === BoardArticleStatus.DELETE) {
@@ -99,15 +97,13 @@ export class BoardArticleService {
 				modifier: -1,
 			});
 		}
+
 		return result;
 	}
-
-	/** **************************************************************** **/
 
 	public async getBoardArticles(memberId: ObjectId, input: BoardArticlesInquiry): Promise<BoardArticles> {
 		const { articleCategory, text } = input.search;
 		const match: T = { articleStatus: BoardArticleStatus.ACTIVE };
-
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		if (articleCategory) match.articleCategory = articleCategory;
@@ -115,7 +111,8 @@ export class BoardArticleService {
 		if (input.search?.memberId) {
 			match.memberId = shapeIntoMongoObjectId(input.search.memberId);
 		}
-		console.log('match: ', match);
+		console.log('match:', match);
+
 		const result = await this.boardArticleModel
 			.aggregate([
 				{ $match: match },
@@ -127,7 +124,6 @@ export class BoardArticleService {
 							{ $limit: input.limit },
 							// meLiked
 							lookupAuthMemberLiked(memberId),
-
 							lookupMember,
 							{ $unwind: '$memberData' },
 						],
@@ -140,8 +136,6 @@ export class BoardArticleService {
 
 		return result[0];
 	}
-
-	/** **************************************************************** **/
 
 	public async likeTargetBoardArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
 		const target: BoardArticle = await this.boardArticleModel
@@ -165,11 +159,7 @@ export class BoardArticleService {
 		return result;
 	}
 
-	/** **************************************************************** **/
-
-	/** ADMIN APIs */
-
-	/** **************************************************************** **/
+	/** ADMIN **/
 
 	public async getAllBoardArticlesByAdmin(input: AllBoardArticlesInquiry): Promise<BoardArticles> {
 		const { articleStatus, articleCategory } = input.search;
@@ -196,18 +186,18 @@ export class BoardArticleService {
 				},
 			])
 			.exec();
-		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+		if (!result) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
 	}
-
-	/** **************************************************************** **/
 
 	public async updateBoardArticleByAdmin(input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { _id, articleStatus } = input;
 
 		const result = await this.boardArticleModel
-			.findOneAndUpdate({ _id: _id, articleStatus: BoardArticleStatus.ACTIVE }, input, { new: true })
+			.findOneAndUpdate({ _id: _id, articleStatus: BoardArticleStatus.ACTIVE }, input, {
+				new: true,
+			})
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
@@ -218,10 +208,9 @@ export class BoardArticleService {
 				modifier: -1,
 			});
 		}
+
 		return result;
 	}
-
-	/** **************************************************************** **/
 
 	public async removeBoardArticleByAdmin(articleId: ObjectId): Promise<BoardArticle> {
 		const search: T = { _id: articleId, articleStatus: BoardArticleStatus.DELETE };
@@ -231,13 +220,16 @@ export class BoardArticleService {
 		return result;
 	}
 
-	/** **************************************************************** **/
-
 	public async boardArticleStatsEditor(input: StatisticModifier): Promise<BoardArticle> {
 		const { _id, targetKey, modifier } = input;
-
 		return await this.boardArticleModel
-			.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true })
+			.findByIdAndUpdate(
+				_id,
+				{ $inc: { [targetKey]: modifier } },
+				{
+					new: true,
+				},
+			)
 			.exec();
 	}
 }

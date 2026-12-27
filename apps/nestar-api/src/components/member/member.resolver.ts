@@ -2,22 +2,17 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { MemberService } from './member.service';
 import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
 import { Member, Members } from '../../libs/dto/member/member';
-import {
-	BadGatewayException,
-	BadRequestException,
-	InternalServerErrorException,
-	UseGuards,
-} from '@nestjs/common';
+import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
-import type { ObjectId } from 'mongoose';
 import { MemberType } from '../../libs/enums/member.enum';
-import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { MemberUpdate } from '../../libs/dto/member/member.update';
+import type { ObjectId } from 'mongoose';
 import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
 import { WithoutGuard } from '../auth/guards/without.guard';
-import { GraphQLUpload, FileUpload } from 'graphql-upload';
+import { GraphQLUpload, type FileUpload } from 'graphql-upload';
 import { createWriteStream } from 'fs';
 import { Message } from '../../libs/enums/common.enum';
 
@@ -30,29 +25,12 @@ export class MemberResolver {
 		console.log('Mutation: signup');
 		return await this.memberService.signup(input);
 	}
-	/* ******************************************************** */
 
 	@Mutation(() => Member)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
 		return await this.memberService.login(input);
 	}
-
-	/* ******************************************************** */
-	@UseGuards(AuthGuard)
-	@Mutation(() => Member)
-	public async updateMember(
-		// SAVOL nega updateMemberda memberni typeni ham ozgartirishga
-		@AuthMember('_id') memberId: ObjectId, //imkon beryapmiz bu api orqali user kirib ozini admin qilib olishi mumkibnku
-		@Args('input') input: MemberUpdate, // shuni ozimni proyektimda togrilab ketaman. agent ozini admin qilib olyapti
-	): Promise<Member> {
-		console.log('Mutation: updateMember');
-		delete (input as Partial<MemberUpdate>)._id;
-		// delete input._id; <= bu ishlamadi typescript xato berdi
-		return await this.memberService.updateMember(memberId, input);
-	}
-
-	/* ******************************************************** */
 
 	@UseGuards(AuthGuard)
 	@Query(() => String)
@@ -62,7 +40,6 @@ export class MemberResolver {
 		return `Hi ${memberNick}`;
 	}
 
-	/* ******************************************************** */
 	@Roles(MemberType.USER, MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Query(() => String)
@@ -71,32 +48,32 @@ export class MemberResolver {
 		return `Hi ${authMember.memberNick} , you are ${authMember.memberType} (memberId: ${authMember._id})`;
 	}
 
-	/* ******************************************************** */
-	@UseGuards(WithoutGuard) // withOutGuard => aut bollmagan userni ham keyinga otkazadi id ni null ga tenglab
-	@Query(() => Member)
-	public async getMember(
-		@Args('memberId') input: string,
+	// Authinticated
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async updateMember(
+		@Args('input') input: MemberUpdate,
 		@AuthMember('_id') memberId: ObjectId,
 	): Promise<Member> {
-		console.log('Query: getMember');
-		const targetId = shapeIntoMongoObjectId(input);
+		console.log('Mutation: updateMember');
+		delete input._id;
+		return await this.memberService.updateMember(memberId, input);
+	}
 
+	@UseGuards(WithoutGuard)
+	@Query(() => Member)
+	public async getMember(@Args('memberId') input: string, @AuthMember('_id') memberId: ObjectId): Promise<Member> {
+		console.log('Query: getmember');
+		const targetId = shapeIntoMongoObjectId(input);
 		return await this.memberService.getMember(memberId, targetId);
 	}
 
-	/* ******************************************************** */
-
 	@UseGuards(WithoutGuard)
 	@Query(() => Members)
-	public async getAgents(
-		@Args('input') input: AgentsInquiry,
-		@AuthMember('_id') memberId: ObjectId,
-	): Promise<Members> {
+	public async getAgents(@Args('input') input: AgentsInquiry, @AuthMember('_id') memberId: ObjectId): Promise<Members> {
 		console.log('Query: getAgents');
-		return this.memberService.getAgents(memberId, input);
+		return await this.memberService.getAgents(memberId, input);
 	}
-
-	/* ******************************************************** */
 
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
@@ -109,12 +86,9 @@ export class MemberResolver {
 		return await this.memberService.likeTargetMember(memberId, likeRefId);
 	}
 
-	/* ******************************************************** */
-
-	/** ADMIN **/
+	/* ADMIN */
 
 	// Authorization: ADMIN
-
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query(() => Members)
@@ -123,10 +97,7 @@ export class MemberResolver {
 		return await this.memberService.getAllMembersByAdmin(input);
 	}
 
-	/* ******************************************************** */
-
 	// Authorization: ADMIN
-
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Member)
@@ -135,10 +106,7 @@ export class MemberResolver {
 		return await this.memberService.updateMemberByAdmin(input);
 	}
 
-	/* ******************************************************** */
-
-	/** UPLOADER **/
-
+	/** IMAGE UPLOADER **/
 	@UseGuards(AuthGuard)
 	@Mutation((returns) => String)
 	public async imageUploader(
@@ -148,9 +116,9 @@ export class MemberResolver {
 	): Promise<string> {
 		console.log('Mutation: imageUploader');
 
-		if (!filename) throw new BadRequestException(Message.UPLOAD_FAILED);
+		if (!filename) throw new Error(Message.UPLOAD_FAILED);
 		const validMime = validMimeTypes.includes(mimetype);
-		if (!validMime) throw new InternalServerErrorException(Message.PROVIDE_ALLOWED_FORMAT);
+		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
 
 		const imageName = getSerialForImage(filename);
 		const url = `uploads/${target}/${imageName}`;
@@ -162,12 +130,10 @@ export class MemberResolver {
 				.on('finish', async () => resolve(true))
 				.on('error', () => reject(false));
 		});
-		if (!result) throw new BadRequestException(Message.UPLOAD_FAILED);
+		if (!result) throw new Error(Message.UPLOAD_FAILED);
 
 		return url;
 	}
-
-	/* ******************************************************** */
 
 	@UseGuards(AuthGuard)
 	@Mutation((returns) => [String])
@@ -178,33 +144,31 @@ export class MemberResolver {
 	): Promise<string[]> {
 		console.log('Mutation: imagesUploader');
 
-		const uploadedImages = [];
-		const promisedList = files.map(
-			async (img: Promise<FileUpload>, index: number): Promise<Promise<void>> => {
-				try {
-					const { filename, mimetype, encoding, createReadStream } = await img;
+		const uploadedImages: string[] = [];
+		const promisedList = files.map(async (img, index) => {
+			try {
+				const { filename, mimetype, encoding, createReadStream } = await img;
 
-					const validMime = validMimeTypes.includes(mimetype);
-					if (!validMime) throw new InternalServerErrorException(Message.PROVIDE_ALLOWED_FORMAT);
+				const validMime = validMimeTypes.includes(mimetype);
+				if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
 
-					const imageName = getSerialForImage(filename);
-					const url = `uploads/${target}/${imageName}`;
-					const stream = createReadStream();
+				const imageName = getSerialForImage(filename);
+				const url = `uploads/${target}/${imageName}`;
+				const stream = createReadStream();
 
-					const result = await new Promise((resolve, reject) => {
-						stream
-							.pipe(createWriteStream(url))
-							.on('finish', () => resolve(true))
-							.on('error', () => reject(false));
-					});
-					if (!result) throw new InternalServerErrorException(Message.UPLOAD_FAILED);
+				const result = await new Promise((resolve, reject) => {
+					stream
+						.pipe(createWriteStream(url))
+						.on('finish', () => resolve(true))
+						.on('error', () => reject(false));
+				});
+				if (!result) throw new Error(Message.UPLOAD_FAILED);
 
-					uploadedImages[index] = url;
-				} catch (err) {
-					console.log('Error, file missing!');
-				}
-			},
-		);
+				uploadedImages[index] = url;
+			} catch (err) {
+				console.log('Error, file missing!');
+			}
+		});
 
 		await Promise.all(promisedList);
 		return uploadedImages;

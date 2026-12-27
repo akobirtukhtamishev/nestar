@@ -12,6 +12,10 @@ export class PropertyInput {
 	propertyType: PropertyType;
 
 	@IsNotEmpty()
+	@Field(() => PropertyStatus)
+	propertyStatus: PropertyStatus;
+
+	@IsNotEmpty()
 	@Field(() => PropertyLocation)
 	propertyLocation: PropertyLocation;
 
@@ -73,6 +77,7 @@ export class PropertyInput {
 export class PricesRange {
 	@Field(() => Int)
 	start: number;
+
 	@Field(() => Int)
 	end: number;
 }
@@ -81,6 +86,7 @@ export class PricesRange {
 export class SquaresRange {
 	@Field(() => Int)
 	start: number;
+
 	@Field(() => Int)
 	end: number;
 }
@@ -89,6 +95,7 @@ export class SquaresRange {
 export class PeriodsRange {
 	@Field(() => Date)
 	start: Date;
+
 	@Field(() => Date)
 	end: Date;
 }
@@ -198,16 +205,17 @@ export class AgentPropertiesInquiry {
 
 @InputType()
 class ALPISearch {
-	@IsOptional()
+	@IsOptional() //key
 	@Field(() => PropertyStatus, { nullable: true })
 	propertyStatus?: PropertyStatus;
 
-	@IsOptional()
+	@IsOptional() //key
 	@Field(() => [PropertyLocation], { nullable: true })
 	propertyLocationList?: PropertyLocation[];
 }
 
 @InputType()
+// Faqat ADMIN member ishlatadigan inputType!
 export class AllPropertiesInquiry {
 	@IsNotEmpty()
 	@Min(1)

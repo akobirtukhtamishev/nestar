@@ -4,8 +4,6 @@ import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/prop
 import { Member, TotalCounter } from '../member/member';
 import { MeLiked } from '../like/like';
 
-/** OBJECT TYPES */
-
 @ObjectType()
 export class Property {
 	@Field(() => String)
@@ -65,6 +63,9 @@ export class Property {
 	@Field(() => String)
 	memberId: ObjectId;
 
+	@Field(() => Date)
+	createdAt: Date;
+
 	@Field(() => Date, { nullable: true })
 	soldAt?: Date;
 
@@ -75,12 +76,9 @@ export class Property {
 	constructedAt?: Date;
 
 	@Field(() => Date)
-	createdAt: Date;
-
-	@Field(() => Date)
 	updatedAt: Date;
 
-	/** Aggregation type */
+	/** From Aggregation **/
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
 

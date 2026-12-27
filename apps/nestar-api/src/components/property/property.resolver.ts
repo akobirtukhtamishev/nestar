@@ -1,9 +1,5 @@
-import { Args, Query, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import { PropertyService } from './property.service';
-import { MemberType } from '../../libs/enums/member.enum';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { UseGuards } from '@nestjs/common';
 import { Properties, Property } from '../../libs/dto/property/property';
 import {
 	AgentPropertiesInquiry,
@@ -12,10 +8,15 @@ import {
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input';
+import { MemberType } from '../../libs/enums/member.enum';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UseGuards } from '@nestjs/common';
+import { Query } from '@nestjs/graphql';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
-import { type ObjectId } from 'mongoose';
-import { shapeIntoMongoObjectId } from '../../libs/config';
+import type { ObjectId } from 'mongoose';
 import { WithoutGuard } from '../auth/guards/without.guard';
+import { shapeIntoMongoObjectId } from '../../libs/config';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
 import { AuthGuard } from '../auth/guards/auth.guard';
 
@@ -32,10 +33,9 @@ export class PropertyResolver {
 	): Promise<Property> {
 		console.log('Mutation: createProperty');
 		input.memberId = memberId;
+
 		return await this.propertyService.createProperty(input);
 	}
-
-	/** ****************************************************** **/
 
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Property)
@@ -47,8 +47,6 @@ export class PropertyResolver {
 		const propertyId = shapeIntoMongoObjectId(input);
 		return await this.propertyService.getProperty(memberId, propertyId);
 	}
-
-	/** ****************************************************** **/
 
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
@@ -62,8 +60,6 @@ export class PropertyResolver {
 		return await this.propertyService.updateProperty(memberId, input);
 	}
 
-	/** ****************************************************** **/
-
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Properties)
 	public async getProperties(
@@ -73,8 +69,6 @@ export class PropertyResolver {
 		console.log('Query: getProperties');
 		return await this.propertyService.getProperties(memberId, input);
 	}
-
-	/** ****************************************************** **/
 
 	@UseGuards(AuthGuard)
 	@Query((returns) => Properties)
@@ -86,8 +80,6 @@ export class PropertyResolver {
 		return await this.propertyService.getFavorites(memberId, input);
 	}
 
-	/** ****************************************************** **/
-
 	@UseGuards(AuthGuard)
 	@Query((returns) => Properties)
 	public async getVisited(
@@ -97,8 +89,6 @@ export class PropertyResolver {
 		console.log('Query: getVisited');
 		return await this.propertyService.getVisited(memberId, input);
 	}
-
-	/** ****************************************************** **/
 
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
@@ -110,9 +100,6 @@ export class PropertyResolver {
 		console.log('Query: getAgentProperties');
 		return await this.propertyService.getAgentProperties(memberId, input);
 	}
-
-	/** ****************************************************** **/
-
 	@UseGuards(AuthGuard)
 	@Mutation(() => Property)
 	public async likeTargetProperty(
@@ -124,22 +111,19 @@ export class PropertyResolver {
 		return await this.propertyService.likeTargetProperty(memberId, likeRefId);
 	}
 
-	/** ****************************************************** **/
+	/** ADMIN **/
 
-	/** ADMIN API **/
-
+	// Authorization ya'ni faqat ADMIN Typedagi memberlar ishlata oladi!
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query((returns) => Properties)
 	public async getAllPropertiesByAdmin(
-		@Args('input') input: AllPropertiesInquiry,
-		@AuthMember('_id') memberId: ObjectId,
+		@Args('input') input: AllPropertiesInquiry, // frontenddan yuboriladigan argument!
+		@AuthMember('_id') memberId: ObjectId, // ADMIN memberIdisi!
 	): Promise<Properties> {
 		console.log('Query: getAllPropertiesByAdmin');
 		return await this.propertyService.getAllPropertiesByAdmin(input);
 	}
-
-	/** ****************************************************** **/
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
@@ -149,8 +133,6 @@ export class PropertyResolver {
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.propertyService.updatePropertyByAdmin(input);
 	}
-
-	/** ****************************************************** **/
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)

@@ -10,10 +10,9 @@ import { MemberUpdate } from '../../libs/dto/member/member.update';
 import { ViewService } from '../view/view.service';
 import { StatisticModifier, T } from '../../libs/types/common';
 import { ViewGroup } from '../../libs/enums/view.enum';
-import { ViewInput } from '../../libs/dto/view/view.input';
+import { LikeService } from '../like/like.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
-import { LikeService } from '../like/like.service';
 import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow';
 import { lookupAuthMemberLiked } from '../../libs/config';
 
@@ -23,7 +22,7 @@ export class MemberService {
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private authService: AuthService,
-		private viewService: ViewService,
+		private viewService: ViewService, 
 		private likeService: LikeService,
 	) {}
 
@@ -31,6 +30,7 @@ export class MemberService {
 		input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		try {
 			const result = await this.memberModel.create(input);
+
 			result.accessToken = await this.authService.createToken(result);
 			return result;
 		} catch (err) {
@@ -39,33 +39,27 @@ export class MemberService {
 		}
 	}
 
-	/* ******************************************************** */
-
 	public async login(input: LoginInput): Promise<Member> {
 		const { memberNick, memberPassword } = input;
-		const response = await this.memberModel // bu yerda respone: Member typini olib tashladim
+		const response = await this.memberModel // reponse: Member typeda xatolik berdi shuchun olib tashadim
 			.findOne({ memberNick: memberNick })
 			.select('+memberPassword')
 			.exec();
+
 		if (!response || response.memberStatus === MemberStatus.DELETE) {
 			throw new InternalServerErrorException(Message.NO_MEMBER_NICK);
 		} else if (response.memberStatus === MemberStatus.BLOCK) {
 			throw new InternalServerErrorException(Message.BLOCKED_USER);
 		}
-		const isMatch = await this.authService.comparePasswords(input.memberPassword, response.memberPassword);
+
+		const isMatch = await this.authService.comparePassword(input.memberPassword, response.memberPassword);
 		if (!isMatch) throw new InternalServerErrorException(Message.WRONG_PASSWORD);
 		response.accessToken = await this.authService.createToken(response);
-
 		return response;
 	}
-	/* ******************************************************** */
 
 	public async updateMember(memberId: ObjectId, input: MemberUpdate): Promise<Member> {
-		if (input.memberPassword) {
-			// mabodo member passwordini yangiilasa uni hashlab keyin saqlash kerak bolmasa oldingi hasshlangan parol bilan solishtirib " Wrong passwor deydi
-			input.memberPassword = await this.authService.hashPassword(input.memberPassword);
-		}
-		const result: Member | null = await this.memberModel
+		const result: Member = await this.memberModel
 			.findOneAndUpdate(
 				{
 					_id: memberId,
@@ -81,8 +75,6 @@ export class MemberService {
 		return result;
 	}
 
-	/* ******************************************************** */
-
 	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
 		const search: T = {
 			_id: targetId,
@@ -92,33 +84,26 @@ export class MemberService {
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		if (memberId) {
-			// recordView
-			const viewInput: ViewInput = {
-				memberId: memberId,
-				viewRefId: targetId,
-				viewGroup: ViewGroup.MEMBER,
-			};
+			//record view
+			const viewInput = { memberId: memberId, viewRefId: targetId, viewGroup: ViewGroup.MEMBER };
 			const newView = await this.viewService.recordView(viewInput);
-			// increase memberView
 			if (newView) {
+				//increase memberview
 				await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
 				targetMember.memberViews++;
 			}
 
-			const likeInput = {
-				memberId: memberId,
-				likeRefId: targetId,
-				likeGroup: LikeGroup.MEMBER,
-			};
+			// meLiked
+			
+			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER };
 			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput);
-
+			// meFollowed
 			targetMember.meFollowed = await this.checkSubscription(memberId, targetId);
 		}
-
 		return targetMember;
 	}
 
-	/* ******************************************************** */
+
 	public async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
 		const result = await this.followModel
 			.findOne({ followingId: followingId, followerld: followerId })
@@ -126,21 +111,19 @@ export class MemberService {
 		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
 	}
 
-	/* ******************************************************** */
 
 	public async getAgents(memberId: ObjectId, input: AgentsInquiry): Promise<Members> {
 		const { text } = input.search;
 		const match: T = { memberType: MemberType.AGENT, memberStatus: MemberStatus.ACTIVE };
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
-		if (text) match.memberNick = { $regex: new RegExp(text, `i`) };
-		console.log('match: ', match);
+		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
+		console.log('match:', match);
 
 		const result = await this.memberModel
 			.aggregate([
 				{ $match: match },
 				{ $sort: sort },
-
 				{
 					$facet: {
 						list: [
@@ -155,11 +138,8 @@ export class MemberService {
 			])
 			.exec();
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
-
 		return result[0];
 	}
-
-	/* ******************************************************** */
 
 	public async likeTargetMember(memberId: ObjectId, likeRefId: ObjectId): Promise<Member> {
 		const target: Member = await this.memberModel
@@ -184,10 +164,6 @@ export class MemberService {
 		return result;
 	}
 
-	/* ******************************************************** */
-
-	/** ADMIN **/
-
 	public async getAllMembersByAdmin(input: MembersInquiry): Promise<Members> {
 		const { memberStatus, memberType, text } = input.search;
 		const match: T = {};
@@ -195,7 +171,8 @@ export class MemberService {
 
 		if (memberStatus) match.memberStatus = memberStatus;
 		if (memberType) match.memberType = memberType;
-		if (text) match.memberNick = { $regex: new RegExp(text, `i`) };
+
+		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
 		console.log('match:', match);
 
 		const result = await this.memberModel
@@ -204,38 +181,25 @@ export class MemberService {
 				{ $sort: sort },
 				{
 					$facet: {
-						// bir nech axil malumotlarni data basedan bitta sorovda olib kelish uchun kerak
 						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
 						metaCounter: [{ $count: 'total' }],
 					},
 				},
 			])
 			.exec();
-
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 		return result[0];
 	}
-	/* ******************************************************** */
 
 	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
-		const result = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
+		const result: Member = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;
 	}
 
-	/* ******************************************************** */
-
 	public async memberStatsEditor(input: StatisticModifier): Promise<Member> {
-		console.log('executed');
+		console.log('executed!');
 		const { _id, targetKey, modifier } = input;
-		return await this.memberModel
-			.findByIdAndUpdate(
-				_id,
-				{
-					$inc: { [targetKey]: modifier },
-				},
-				{ new: true },
-			)
-			.exec();
+		return await this.memberModel.findByIdAndUpdate(_id, { $inc: { [targetKey]: modifier } }, { new: true }).exec();
 	}
 }

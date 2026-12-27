@@ -2,9 +2,9 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CommentService } from './comment.service';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
-import { CommentInput, CommentsInquiry } from '../../libs/dto/comment/comment.input';
-import { Comment, Comments } from '../../libs/dto/comment/comment';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
+import { Comment, Comments } from '../../libs/dto/comment/comment';
+import { CommentInput, CommentsInquiry } from '../../libs/dto/comment/comment.input';
 import type { ObjectId } from 'mongoose';
 import { CommentUpdate } from '../../libs/dto/comment/comment.update';
 import { shapeIntoMongoObjectId } from '../../libs/config';
@@ -27,8 +27,6 @@ export class CommentResolver {
 		return await this.commentService.createComment(memberId, input);
 	}
 
-	/** ************************************************************** */
-
 	@UseGuards(AuthGuard)
 	@Mutation((returns) => Comment)
 	public async updateComment(
@@ -39,8 +37,6 @@ export class CommentResolver {
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.commentService.updateComment(memberId, input);
 	}
-
-	/** ************************************************************** */
 
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Comments)
@@ -53,11 +49,7 @@ export class CommentResolver {
 		return await this.commentService.getComments(memberId, input);
 	}
 
-	/** ************************************************************** */
-
-	/** ADMIN API  */
-
-	/** ************************************************************** */
+	/** ADMIN **/
 
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)

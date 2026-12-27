@@ -24,9 +24,8 @@ export class AuthGuard implements CanActivate {
 
 			return true;
 		}
-		return false;
+
 		// description => http, rpc, gprs and etc are ignored
+		return false;
 	}
 }
-
-//. SAVOL NEGA RETTURN FALSE QOYISH KERAK BOLDI

@@ -1,7 +1,7 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsNotEmpty } from 'class-validator';
-import type { ObjectId } from 'mongoose';
 import { ViewGroup } from '../../enums/view.enum';
+import type { ObjectId } from 'mongoose';
 
 @InputType()
 export class ViewInput {
@@ -14,6 +14,6 @@ export class ViewInput {
 	viewRefId: ObjectId;
 
 	@IsNotEmpty()
-	@Field(() => String)
+	@Field(() => ViewGroup)
 	viewGroup: ViewGroup;
 }
