@@ -83,8 +83,7 @@ export class Member {
 	@Field(() => String, { nullable: true })
 	accessToken?: string;
 
-	/** agregation type  */
-
+	/** From Aggreagation **/
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 

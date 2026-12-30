@@ -3,8 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Follower, Followers, Following, Followings } from '../../libs/dto/follow/follow';
 import { MemberService } from '../member/member.service';
-import { Direction, Message } from '../../libs/enums/common.enum';
 import { FollowInquiry } from '../../libs/dto/follow/follow.input';
+import { Direction, Message } from '../../libs/enums/common.enum';
 import { T } from '../../libs/types/common';
 import {
 	lookupAuthMemberFollowed,
@@ -44,8 +44,6 @@ export class FollowService {
 		return result;
 	}
 
-	/** ******************************************************************* */
-
 	private async registerSubscription(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
 		try {
 			return await this.followModel.create({
@@ -57,8 +55,6 @@ export class FollowService {
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 	}
-
-	/** ******************************************************************* */
 
 	public async unsubscribe(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
 		const targetMember = await this.memberService.getMember(null, followingId);
@@ -84,8 +80,6 @@ export class FollowService {
 		return result;
 	}
 
-	/** ******************************************************************* */
-
 	public async getMemberFollowings(memberId: ObjectId, input: FollowInquiry): Promise<Followings> {
 		const { page, limit, search } = input;
 		if (!search?.followerId) throw new InternalServerErrorException(Message.BAD_REQUEST);
@@ -102,8 +96,8 @@ export class FollowService {
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
 							// meLiked
-							// meFollowed
 							lookupAuthMemberLiked(memberId, '$followingId'),
+							// meFollowed
 							lookupAuthMemberFollowed({
 								followerId: memberId,
 								followingId: '$followingId',
@@ -120,8 +114,6 @@ export class FollowService {
 
 		return result[0];
 	}
-
-	/** ******************************************************************* */
 
 	public async getMemberFollowers(memberId: ObjectId, input: FollowInquiry): Promise<Followers> {
 		const { page, limit, search } = input;
@@ -140,8 +132,8 @@ export class FollowService {
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
 							// meLiked
-							// meFollowed
 							lookupAuthMemberLiked(memberId, '$followerId'),
+							// meFollowed
 							lookupAuthMemberFollowed({
 								followerId: memberId,
 								followingId: '$followerId',

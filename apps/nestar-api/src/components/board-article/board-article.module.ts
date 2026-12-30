@@ -4,8 +4,8 @@ import { BoardArticleService } from './board-article.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import BoardArticleSchema from '../../schemas/BoardArticle.model';
 import { AuthModule } from '../auth/auth.module';
-import { ViewModule } from '../view/view.module';
 import { MemberModule } from '../member/member.module';
+import { ViewModule } from '../view/view.module';
 import { LikeModule } from '../like/like.module';
 
 @Module({
@@ -21,7 +21,7 @@ import { LikeModule } from '../like/like.module';
 		MemberModule,
 		LikeModule,
 	],
-  providers: [BoardArticleResolver, BoardArticleService],
-  exports: [BoardArticleService],
+	providers: [BoardArticleResolver, BoardArticleService],
+	exports: [BoardArticleService],
 })
 export class BoardArticleModule {}

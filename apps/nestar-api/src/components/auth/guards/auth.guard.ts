@@ -1,6 +1,6 @@
 import { BadRequestException, CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from '../auth.service';
-import { Message } from '../../../libs/enums/common.enum';
+import { Message } from 'apps/nestar-api/src/libs/enums/common.enum';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -26,6 +26,6 @@ export class AuthGuard implements CanActivate {
 		}
 
 		// description => http, rpc, gprs and etc are ignored
-		return false;
+		return true;
 	}
 }

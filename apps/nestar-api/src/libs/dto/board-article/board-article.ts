@@ -42,7 +42,7 @@ export class BoardArticle {
 	@Field(() => Date)
 	updatedAt: Date;
 
-	/** from aggregation **/
+	/** From Aggreagation **/
 
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];

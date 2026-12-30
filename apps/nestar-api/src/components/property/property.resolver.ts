@@ -19,6 +19,7 @@ import { WithoutGuard } from '../auth/guards/without.guard';
 import { shapeIntoMongoObjectId } from '../../libs/config';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
 import { AuthGuard } from '../auth/guards/auth.guard';
+import { Member } from '../../libs/dto/member/member';
 
 @Resolver()
 export class PropertyResolver {
@@ -37,6 +38,7 @@ export class PropertyResolver {
 		return await this.propertyService.createProperty(input);
 	}
 
+	// Retriever
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Property)
 	public async getProperty(
@@ -48,23 +50,25 @@ export class PropertyResolver {
 		return await this.propertyService.getProperty(memberId, propertyId);
 	}
 
+	// Authorization: AGENT
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
-	@Mutation((returns) => Property)
+	@Mutation((returns) => Property) // ObjectType
 	public async updateProperty(
-		@Args('input') input: PropertyUpdate,
-		@AuthMember('_id') memberId: ObjectId,
+		@Args('input') input: PropertyUpdate, // InputType
+		@AuthMember('_id') memberId: ObjectId, // Authenticated Member ID
 	): Promise<Property> {
 		console.log('Mutation: updateProperty');
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.propertyService.updateProperty(memberId, input);
 	}
 
+	// Retriever
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Properties)
 	public async getProperties(
 		@Args('input') input: PropertiesInquiry,
-		@AuthMember('_id') memberId: ObjectId,
+		@AuthMember('_id') memberId: ObjectId, // murojatchi
 	): Promise<Properties> {
 		console.log('Query: getProperties');
 		return await this.propertyService.getProperties(memberId, input);
@@ -100,6 +104,9 @@ export class PropertyResolver {
 		console.log('Query: getAgentProperties');
 		return await this.propertyService.getAgentProperties(memberId, input);
 	}
+
+	/* LIKE */
+
 	@UseGuards(AuthGuard)
 	@Mutation(() => Property)
 	public async likeTargetProperty(

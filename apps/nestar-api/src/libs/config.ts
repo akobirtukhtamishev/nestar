@@ -2,6 +2,7 @@ import { ObjectId } from 'bson';
 
 export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
+
 export const availableOptions = ['propertyBarter', 'propertyRent'];
 export const availablePropertySorts = [
 	'createdAt',
@@ -11,7 +12,7 @@ export const availablePropertySorts = [
 	'propertyRank',
 	'propertyPrice',
 ];
-export const availableArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
+export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];
 export const availableCommentSorts = ['createdAt', 'updatedAt'];
 
 /** IMAGE CONFIGURATION **/
@@ -24,6 +25,10 @@ export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
 export const getSerialForImage = (filename: string) => {
 	const ext = path.parse(filename).ext;
 	return uuidv4() + ext;
+};
+
+export const shapeIntoMongoObjectId = (target: any) => {
+	return typeof target === 'string' ? new ObjectId(target) : target;
 };
 
 export const lookupAuthMemberLiked = (memberId: T, targetRefId: string = '$_id') => {
@@ -55,38 +60,6 @@ export const lookupAuthMemberLiked = (memberId: T, targetRefId: string = '$_id')
 			as: 'meLiked',
 		},
 	};
-};
-
-export const shapeIntoMongoObjectId = (target: any) => {
-	return typeof target === 'string' ? new ObjectId(target) : target;
-};
-
-export const lookupMember = {
-	$lookup: {
-		from: 'members',
-		localField: 'memberId',
-		foreignField: '_id',
-		// Bizda array boladi va uni ichida 1 ta ma'lumot boladi!
-		as: 'memberData',
-	},
-};
-
-export const lookupFollowingData = {
-	$lookup: {
-		from: 'members',
-		localField: 'followingId',
-		foreignField: '_id',
-		as: 'followingData',
-	},
-};
-
-export const lookupFollowerData = {
-	$lookup: {
-		from: 'members',
-		localField: 'followerId',
-		foreignField: '_id',
-		as: 'followerData',
-	},
 };
 
 interface LookupAuthMemberFollowed {
@@ -124,6 +97,34 @@ export const lookupAuthMemberFollowed = (input: LookupAuthMemberFollowed) => {
 			as: 'meFollowed',
 		},
 	};
+};
+
+export const lookupMember = {
+	$lookup: {
+		from: 'members',
+		localField: 'memberId',
+		foreignField: '_id',
+		// Bizda array buladi va uni ichida 1 ta ma'lumot buladi!
+		as: 'memberData',
+	},
+};
+
+export const lookupFollowingData = {
+	$lookup: {
+		from: 'members',
+		localField: 'followingId',
+		foreignField: '_id',
+		as: 'followingData',
+	},
+};
+
+export const lookupFollowerData = {
+	$lookup: {
+		from: 'members',
+		localField: 'followerId',
+		foreignField: '_id',
+		as: 'followerData',
+	},
 };
 
 export const lookupFavorite = {
